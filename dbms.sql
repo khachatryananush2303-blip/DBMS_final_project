@@ -592,4 +592,25 @@ WHERE f.box_office IS NOT NULL
 GROUP BY l.name
 ORDER BY total_revenue DESC
 LIMIT 5;
-
+--26
+-- Բնօրինակ հարցում
+EXPLAIN ANALYZE 
+SELECT 
+    d.full_name AS director_name,
+    a.full_name AS actor_name,
+    COUNT(*) AS collaborations_count,
+    STRING_AGG(m.title, ', ') AS movie_list 
+FROM movie_crew cd
+JOIN movie_crew ca ON cd.movie_id = ca.movie_id 
+    AND cd.release_year = ca.release_year
+JOIN people d ON cd.person_id = d.person_id
+JOIN people a ON ca.person_id = a.person_id
+JOIN movies m ON cd.movie_id = m.movie_id 
+    AND cd.release_year = m.release_year
+WHERE cd.role_id = (SELECT role_id FROM roles WHERE name = 'Director')
+  AND ca.role_id = (SELECT role_id FROM roles WHERE name = 'Actor')
+  AND d.person_id != a.person_id
+GROUP BY d.full_name, a.full_name
+HAVING COUNT(*) >= 3
+ORDER BY collaborations_count DESC
+LIMIT 10;
